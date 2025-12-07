@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-scale=1.0">
+    <title>Advanced POS Barcode Scanner</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+        
+        @media (max-width: 1000px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #3498db;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .scanner-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .scanner-section h2, .items-section h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .scanner-section h2 i, .items-section h2 i {
+            font-size: 2rem;
+        }
+        
+        #interactive {
+            width: 100%;
+            height: 350px;
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+            border: 3px solid #3498db;
+        }
+        
+        .scanner-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 120px;
+            border: 3px solid #2ecc71;
+            border-radius: 8px;
+            box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.7);
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 10%;
+            width: 80%;
+            height: 4px;
+            background: #2ecc71;
+            box-shadow: 0 0 10px #2ecc71;
+            animation: scan 2.5s linear infinite;
+            z-index: 11;
+            border-radius: 2px;
+        }
+        
+        @keyframes scan {
+            0% { top: 0%; }
+            50% { top: 100%; }
+            100% { top: 0%; }
+        }
+        
+        .scanner-controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #3498db, #2980b9);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #2980b9, #2573a7);
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #2ecc71, #27ae60);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: linear-gradient(to right, #27ae60, #229954);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: linear-gradient(to right, #c0392b, #a93226);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(to right, #f39c12, #d68910);
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: linear-gradient(to right, #d68910, #b9770e);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #95a5a6, #7f8c8d);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: linear-gradient(to right, #7f8c8d, #6c7b7d);
+        }
+        
+        .scanner-status {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            background: linear-gradient(to right, #f8f9fa, #e9ecef);
+            border-left: 5px solid #3498db;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .status-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #7f8c8d;
+        }
+        
+        .status-dot.active {
+            background-color: #2ecc71;
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 0 10px #2ecc71;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .verification-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid #f1c40f;
+            display: none;
+        }
+        
+        .verification-section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .verification-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .verification-barcode {
+            font-family: 'Courier New', monospace;
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: #2c3e50;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            letter-spacing: 2px;
+        }
+        
+        .verification-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .items-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .items-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 600px;
+            border-radius: 10px;
+            border: 2px solid #eee;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .item-row {
+            display: grid;
+            grid-template-columns: 1.2fr 2fr 1fr 1.2fr auto;
+            gap: 15px;
+            padding: 18px;
+            border-bottom: 1px solid #f0f0f0;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        
+        .item-row.header {
+            font-weight: bold;
+            background: linear-gradient(to right, #3498db, #2980b9);
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .item-row:last-child {
+            border-bottom: none;
+        }
+        
+        .item-row:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .item-barcode {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 0.9rem;
+        }
+        
+        .item-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .item-price {
+            color: #27ae60;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .price-edit {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .price-input {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+            text-align: center;
+        }
+        
+        .save-price-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .save-price-btn:hover {
+            background: #229954;
+        }
+        
+        .item-quantity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(to bottom, #3498db, #2980b9);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .quantity-btn:hover {
+            background: linear-gradient(to bottom, #2980b9, #2573a7);
+        }
+        
+        .quantity-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .delete-btn {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            border: none;
+            color: white;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .delete-btn:hover {
+            background: linear-gradient(to right, #c0392b, #a93226);
+        }
+        
+        .summary {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 15px;
+            border: 2px solid #3498db;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        
+        .summary-total {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #2c3e50;
+            border-top: 3px solid #3498db;
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+        
+        .manual-entry {
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 2px solid #eee;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+            color: #2c3e50;
+            font-size: 1.1rem;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 20px 30px;
+            border-radius: 10px;
+            background: linear-gradient(to right, #2ecc71, #27ae60);
+            color: white;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            transform: translateX(150%);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+            max-width: 400px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+        }
+        
+        .notification.warning {
+            background: linear-gradient(to right, #f39c12, #d68910);
+        }
+        
+        .notification i {
+            font-size: 1.8rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: #bdc3c7;
+        }
+        
+        .empty-state h3 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: #95a5a6;
+        }
+        
+        .deployment-info {
+            grid-column: 1 / -1;
+            margin-top: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            border-left: 5px solid #3498db;
+            font-size: 1rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .deployment-info h3 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .deployment-info code {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        
+        .deployment-info ol {
+            padding-left: 20px;
+            margin: 15px 0;
+        }
+        
+        .deployment-info li {
+            margin-bottom: 10px;
+        }
+        
+        footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 1px solid #ddd;
+            color: #7f8c8d;
+            font-size: 1rem;
+        }
+        
+        .scanner-settings {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .settings-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .settings-group label {
+            font-weight: 600;
+            min-width: 120px;
+        }
+        
+        .slider-container {
+            flex: 1;
+        }
+        
+        .slider-value {
+            min-width: 40px;
+            text-align: right;
+            font-weight: bold;
+            color: #3498db;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-cash-register"></i> Advanced POS Scanner</h1>
+            <p>Enhanced barcode scanning with verification system and price editing. Data stored in browser memory.</p>
+        </div>
+        
+        <div class="scanner-section">
+            <h2><i class="fas fa-barcode"></i> Barcode Scanner</h2>
+            
+            <div id="interactive">
+                <div class="scanner-overlay"></div>
+                <div class="scan-line"></div>
+            </div>
+            
+            <div class="scanner-controls">
+                <button id="startButton" class="btn btn-primary">
+                    <i class="fas fa-play"></i> Start Scanner
+                </button>
+                <button id="stopButton" class="btn btn-danger">
+                    <i class="fas fa-stop"></i> Stop Scanner
+                </button>
+                <button id="clearButton" class="btn btn-secondary">
+                    <i class="fas fa-trash-alt"></i> Clear All
+                </button>
+                <button id="testScanButton" class="btn btn-warning">
+                    <i class="fas fa-vial"></i> Test Scan
+                </button>
+            </div>
+            
+            <div class="scanner-settings">
+                <h3><i class="fas fa-sliders-h"></i> Scanner Settings</h3>
+                <div class="settings-group">
+                    <label for="scanSpeed">Scan Speed:</label>
+                    <div class="slider-container">
+                        <input type="range" id="scanSpeed" min="1" max="10" value="3">
+                    </div>
+                    <div class="slider-value" id="scanSpeedValue">3</div>
+                </div>
+                <div class="settings-group">
+                    <label for="scanSensitivity">Sensitivity:</label>
+                    <div class="slider-container">
+                        <input type="range" id="scanSensitivity" min="1" max="10" value="5">
+                    </div>
+                    <div class="slider-value" id="scanSensitivityValue">5</div>
+                </div>
+            </div>
+            
+            <div class="scanner-status">
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Scanner is stopped</span>
+                </div>
+                <div id="lastScan">Last scanned: None</div>
+                <div id="scanCount">Total scans this session: 0</div>
+            </div>
+            
+            <div class="verification-section" id="verificationSection">
+                <h3><i class="fas fa-check-circle"></i> Verify Barcode</h3>
+                <p>Please confirm this is the correct barcode before adding to cart:</p>
+                <div class="verification-content">
+                    <div class="verification-barcode" id="verificationBarcode"></div>
+                    <div>
+                        <div id="verificationProduct">Product: </div>
+                        <div id="verificationPrice">Price: $0.00</div>
+                    </div>
+                </div>
+                <div class="verification-controls">
+                    <button id="confirmButton" class="btn btn-success">
+                        <i class="fas fa-check"></i> Confirm & Add
+                    </button>
+                    <button id="cancelButton" class="btn btn-danger">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            </div>
+            
+            <div class="manual-entry">
+                <h3><i class="fas fa-keyboard"></i> Manual Entry</h3>
+                <div class="form-group">
+                    <label for="barcodeInput">Barcode Number</label>
+                    <input type="text" id="barcodeInput" class="form-control" placeholder="Enter barcode manually (e.g., 978020137962)">
+                </div>
+                <button id="addManuallyButton" class="btn btn-success">
+                    <i class="fas fa-plus"></i> Add Item Manually
+                </button>
+            </div>
+        </div>
+        
+        <div class="items-section">
+            <h2><i class="fas fa-shopping-cart"></i> Scanned Items</h2>
+            
+            <div class="items-list" id="itemsList">
+                <div class="item-row header">
+                    <div>Barcode</div>
+                    <div>Product Name</div>
+                    <div>Price</div>
+                    <div>Quantity</div>
+                    <div>Action</div>
+                </div>
+                <!-- Items will be added here dynamically -->
+            </div>
+            
+            <div class="summary">
+                <div class="summary-row">
+                    <span>Total Items:</span>
+                    <span id="itemsCount">0</span>
+                </div>
+                <div class="summary-row">
+                    <span>Subtotal:</span>
+                    <span id="totalValue">$0.00</span>
+                </div>
+                <div class="summary-row summary-total">
+                    <span>Grand Total:</span>
+                    <span id="grandTotal">$0.00</span>
+                </div>
+            </div>
+            
+            <div class="manual-entry" style="margin-top: 25px;">
+                <h3><i class="fas fa-database"></i> Product Database</h3>
+                <div class="form-group">
+                    <label for="addProductBarcode">Add/Update Product</label>
+                    <input type="text" id="addProductBarcode" class="form-control" placeholder="Barcode (e.g., 978020137962)" style="margin-bottom: 10px;">
+                    <input type="text" id="addProductName" class="form-control" placeholder="Product Name" style="margin-bottom: 10px;">
+                    <input type="number" id="addProductPrice" class="form-control" placeholder="Price (e.g., 24.99)" step="0.01" min="0">
+                </div>
+                <button id="addProductButton" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Save Product
+                </button>
+                <button id="viewProductsButton" class="btn btn-secondary">
+                    <i class="fas fa-list"></i> View All Products
+                </button>
+            </div>
+        </div>
+        
+        <div class="deployment-info">
+            <h3><i class="fas fa-cloud-upload-alt"></i> Cloudflare Pages Ready</h3>
+            <p>This enhanced barcode scanner application includes:</p>
+            <ul>
+                <li><strong>Verification System</strong> - Confirms barcodes before adding to prevent errors</li>
+                <li><strong>Price Editing</strong> - Change prices of any item directly in the cart</li>
+                <li><strong>Adjustable Scanner Settings</strong> - Control scan speed and sensitivity</li>
+                <li><strong>Product Database Management</strong> - Add/update products in the browser</li>
+                <li><strong>Persistent Browser Storage</strong> - All data saved locally</li>
+            </ul>
+            <p>To deploy to Cloudflare Pages: Save as <code>index.html</code>, upload to Cloudflare Pages, no build required.</p>
+        </div>
+        
+        <footer>
+            <p>Advanced POS Barcode Scanner | Enhanced with Verification & Price Editing | Compatible with Cloudflare Pages</p>
+            <p>Uses QuaggaJS for barcode scanning | All data stored in browser memory | No server required</p>
+        </footer>
+    </div>
+    
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <div>
+            <div id="notificationTitle">Success</div>
+            <div id="notificationMessage">Item added successfully!</div>
+        </div>
+    </div>
+    
+    <script>
+        // Enhanced product database
+        let productDatabase = JSON.parse(localStorage.getItem('pos_product_database')) || {
+            "978020137962": { name: "Coffee Beans (1kg)", price: 24.99 },
+            "978020137963": { name: "Organic Sugar (500g)", price: 4.99 },
+            "978020137964": { name: "Milk (1L)", price: 2.49 },
+            "978020137965": { name: "Bread (Whole Wheat)", price: 3.99 },
+            "978020137966": { name: "Eggs (Dozen)", price: 5.49 },
+            "978020137967": { name: "Butter (250g)", price: 3.79 },
+            "978020137968": { name: "Pasta (500g)", price: 2.99 },
+            "978020137969": { name: "Tomato Sauce (400g)", price: 1.99 },
+            "978020137970": { name: "Cheese (200g)", price: 4.49 },
+            "978020137971": { name: "Yogurt (150g)", price: 0.99 },
+            "123456789012": { name: "Test Product", price: 9.99 },
+            "987654321098": { name: "Sample Item", price: 12.50 }
+        };
+        
+        // Items in memory (browser storage)
+        let scannedItems = JSON.parse(localStorage.getItem('pos_scanned_items')) || [];
+        let isScannerActive = false;
+        let scanCount = 0;
+        let pendingBarcode = null;
+        let pendingProduct = null;
+        
+        // Scanner configuration
+        let scanSpeed = 3; // 1-10 (slower to faster)
+        let scanSensitivity = 5; // 1-10 (less to more sensitive)
+        
+        // DOM elements
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+        const clearButton = document.getElementById('clearButton');
+        const testScanButton = document.getElementById('testScanButton');
+        const addManuallyButton = document.getElementById('addManuallyButton');
+        const barcodeInput = document.getElementById('barcodeInput');
+        const itemsList = document.getElementById('itemsList');
+        const itemsCount = document.getElementById('itemsCount');
+        const totalValue = document.getElementById('totalValue');
+        const grandTotal = document.getElementById('grandTotal');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const lastScan = document.getElementById('lastScan');
+        const scanCountEl = document.getElementById('scanCount');
+        const notification = document.getElementById('notification');
+        const notificationTitle = document.getElementById('notificationTitle');
+        const notificationMessage = document.getElementById('notificationMessage');
+        const verificationSection = document.getElementById('verificationSection');
+        const verificationBarcode = document.getElementById('verificationBarcode');
+        const verificationProduct = document.getElementById('verificationProduct');
+        const verificationPrice = document.getElementById('verificationPrice');
+        const confirmButton = document.getElementById('confirmButton');
+        const cancelButton = document.getElementById('cancelButton');
+        const scanSpeedSlider = document.getElementById('scanSpeed');
+        const scanSensitivitySlider = document.getElementById('scanSensitivity');
+        const scanSpeedValue = document.getElementById('scanSpeedValue');
+        const scanSensitivityValue = document.getElementById('scanSensitivityValue');
+        const addProductBarcode = document.getElementById('addProductBarcode');
+        const addProductName = document.getElementById('addProductName');
+        const addProductPrice = document.getElementById('addProductPrice');
+        const addProductButton = document.getElementById('addProductButton');
+        const viewProductsButton = document.getElementById('viewProductsButton');
+        
+        // Initialize the app
+        function init() {
+            updateItemsList();
+            updateSummary();
+            
+            // Event listeners
+            startButton.addEventListener('click', startScanner);
+            stopButton.addEventListener('click', stopScanner);
+            clearButton.addEventListener('click', clearAllItems);
+            testScanButton.addEventListener('click', simulateScan);
+            addManuallyButton.addEventListener('click', addManualItem);
+            barcodeInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addManualItem();
+                }
+            });
+            
+            // Verification buttons
+            confirmButton.addEventListener('click', confirmBarcode);
+            cancelButton.addEventListener('click', cancelBarcode);
+            
+            // Scanner settings
+            scanSpeedSlider.addEventListener('input', updateScannerSettings);
+            scanSensitivitySlider.addEventListener('input', updateScannerSettings);
+            
+            // Product database buttons
+            addProductButton.addEventListener('click', saveProduct);
+            viewProductsButton.addEventListener('click', viewAllProducts);
+            
+            // Set initial state
+            stopButton.disabled = true;
+            scanCountEl.textContent = `Total scans this session: ${scanCount}`;
+            
+            // Load saved settings
+            const savedSpeed = localStorage.getItem('pos_scan_speed');
+            const savedSensitivity = localStorage.getItem('pos_scan_sensitivity');
+            
+            if (savedSpeed) {
+                scanSpeed = parseInt(savedSpeed);
+                scanSpeedSlider.value = scanSpeed;
+                scanSpeedValue.textContent = scanSpeed;
+            }
+            
+            if (savedSensitivity) {
+                scanSensitivity = parseInt(savedSensitivity);
+                scanSensitivitySlider.value = scanSensitivity;
+                scanSensitivityValue.textContent = scanSensitivity;
+            }
+            
+            // Show initial notification
+            setTimeout(() => {
+                showNotification("Welcome to Advanced POS Scanner", "Click 'Start Scanner' to begin", "info");
+            }, 1000);
+        }
+        
+        // Update scanner settings
+        function updateScannerSettings() {
+            scanSpeed = parseInt(scanSpeedSlider.value);
+            scanSensitivity = parseInt(scanSensitivitySlider.value);
+            
+            scanSpeedValue.textContent = scanSpeed;
+            scanSensitivityValue.textContent = scanSensitivity;
+            
+            // Save settings
+            localStorage.setItem('pos_scan_speed', scanSpeed);
+            localStorage.setItem('pos_scan_sensitivity', scanSensitivity);
+            
+            // Apply sensitivity to Quagga if active
+            if (isScannerActive) {
+                // We need to stop and restart the scanner to apply new settings
+                stopScanner();
+                setTimeout(startScanner, 500);
+            }
+        }
+        
+        // Start the barcode scanner with enhanced configuration
+        function startScanner() {
+            if (isScannerActive) return;
+            
+            // Calculate configuration based on sensitivity
+            const frequency = Math.max(100, 1000 - (scanSensitivity * 80)); // More sensitive = more frequent checks
+            const halfSample = scanSensitivity > 7; // High sensitivity uses half sample
+            
+            Quagga.init({
+                inputStream: {
+                    name: "Live",
+                    type: "LiveStream",
+                    target: document.querySelector('#interactive'),
+                    constraints: {
+                        width: 640,
+                        height: 480,
+                        facingMode: "environment"
+                    },
+                },
+                frequency: frequency,
+                halfSample: halfSample,
+                decoder: {
+                    readers: [
+                        "ean_reader",
+                        "ean_8_reader",
+                        "code_39_reader",
+                        "code_39_vin_reader",
+                        "codabar_reader",
+                        "upc_reader",
+                        "upc_e_reader"
+                    ],
+                    multiple: false // Only detect one barcode at a time
+                },
+                locator: {
+                    patchSize: "medium", // Balance between speed and accuracy
+                    halfSample: halfSample
+                },
+                numOfWorkers: 2, // Use 2 workers for better performance
+                locate: true,
+            }, function(err) {
+                if (err) {
+                    console.error(err);
+                    showNotification("Scanner Error", "Failed to initialize scanner: " + err, "error");
+                    return;
+                }
+                
+                Quagga.start();
+                isScannerActive = true;
+                updateScannerStatus(true);
+                startButton.disabled = true;
+                stopButton.disabled = false;
+                
+                showNotification("Scanner Started", "Point camera at a barcode. Scanner is now active.", "success");
+            });
+            
+            // Use a debounced detection handler
+            let lastDetectedTime = 0;
+            let lastDetectedCode = "";
+            
+            Quagga.onDetected(function(result) {
+                const now = Date.now();
+                const code = result.codeResult.code;
+                
+                // Debounce detection based on scan speed
+                const minTimeBetweenScans = 1100 - (scanSpeed * 100); // Faster speed = shorter debounce
+                
+                // Also check if it's the same code to prevent duplicate scans
+                if (now - lastDetectedTime < minTimeBetweenScans && code === lastDetectedCode) {
+                    return; // Skip this detection
+                }
+                
+                lastDetectedTime = now;
+                lastDetectedCode = code;
+                
+                // Visual feedback
+                const overlay = document.querySelector('.scanner-overlay');
+                const scanLine = document.querySelector('.scan-line');
+                
+                overlay.style.borderColor = '#f39c12';
+                scanLine.style.backgroundColor = '#f39c12';
+                
+                setTimeout(() => {
+                    overlay.style.borderColor = '#2ecc71';
+                    scanLine.style.backgroundColor = '#2ecc71';
+                }, 500);
+                
+                // Show verification instead of immediately adding
+                showBarcodeVerification(code);
+            });
+        }
+        
+        // Show barcode verification dialog
+        function showBarcodeVerification(barcode) {
+            pendingBarcode = barcode;
+            
+            // Get product info
+            const product = productDatabase[barcode] || { 
+                name: `Unknown Product (${barcode})`, 
+                price: 0.00 
+            };
+            
+            pendingProduct = product;
+            
+            // Update verification display
+            verificationBarcode.textContent = barcode;
+            verificationProduct.textContent = `Product: ${product.name}`;
+            verificationPrice.textContent = `Price: $${product.price.toFixed(2)}`;
+            
+            // Show verification section
+            verificationSection.classList.add('active');
+            
+            // Update last scan display
+            lastScan.textContent = `Last scanned: ${barcode} (awaiting verification)`;
+            
+            // Increment scan count
+            scanCount++;
+            scanCountEl.textContent = `Total scans this session: ${scanCount}`;
+            
+            // Play sound for scan (optional)
+            playScanSound();
+        }
+        
+        // Confirm barcode and add to cart
+        function confirmBarcode() {
+            if (!pendingBarcode) return;
+            
+            handleScannedBarcode(pendingBarcode, pendingProduct);
+            
+            // Hide verification
+            verificationSection.classList.remove('active');
+            pendingBarcode = null;
+            pendingProduct = null;
+        }
+        
+        // Cancel barcode verification
+        function cancelBarcode() {
+            showNotification("Scan Cancelled", "Barcode was not added to cart", "warning");
+            verificationSection.classList.remove('active');
+            pendingBarcode = null;
+            pendingProduct = null;
+            
+            // Update last scan display
+            lastScan.textContent = "Last scanned: (cancelled)";
+        }
+        
+        // Play scan sound
+        function playScanSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (e) {
+                // Audio not supported, continue silently
+            }
+        }
+        
+        // Stop the barcode scanner
+        function stopScanner() {
+            if (!isScannerActive) return;
+            
+            Quagga.stop();
+            isScannerActive = false;
+            updateScannerStatus(false);
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            
+            // Hide verification if active
+            verificationSection.classList.remove('active');
+            pendingBarcode = null;
+            pendingProduct = null;
+            
+            showNotification("Scanner Stopped", "Barcode scanning has been paused", "info");
+        }
+        
+        // Update scanner status indicator
+        function updateScannerStatus(isActive) {
+            if (isActive) {
+                statusDot.classList.add('active');
+                statusText.textContent = "Scanner is active";
+            } else {
+                statusDot.classList.remove('active');
+                statusText.textContent = "Scanner is stopped";
+            }
+        }
+        
+        // Handle scanned barcode (after verification)
+        function handleScannedBarcode(barcode, product) {
+            // Clean barcode
+            barcode = barcode.trim();
+            
+            // Update last scan display
+            lastScan.textContent = `Last scanned: ${barcode}`;
+            
+            // Check if item already exists
+            const existingItemIndex = scannedItems.findIndex(item => item.barcode === barcode);
+            
+            if (existingItemIndex >= 0) {
+                // Increment quantity
+                scannedItems[existingItemIndex].quantity += 1;
+                showNotification("Quantity Updated", `Increased quantity for ${scannedItems[existingItemIndex].name}`, "success");
+            } else {
+                // Add new item
+                const newItem = {
+                    barcode: barcode,
+                    name: product.name,
+                    price: product.price,
+                    quantity: 1
+                };
+                
+                scannedItems.push(newItem);
+                showNotification("Item Added", `${product.name} added to cart`, "success");
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('pos_scanned_items', JSON.stringify(scannedItems));
+            
+            // Update UI
+            updateItemsList();
+            updateSummary();
+            
+            // Clear input if manual entry
+            barcodeInput.value = '';
+        }
+        
+        // Add item manually (with verification)
+        function addManualItem() {
+            const barcode = barcodeInput.value.trim();
+            
+            if (!barcode) {
+                showNotification("Input Error", "Please enter a barcode", "error");
+                return;
+            }
+            
+            // Show verification for manual entry too
+            showBarcodeVerification(barcode);
+        }
+        
+        // Simulate a scan for testing
+        function simulateScan() {
+            // Pick a random barcode from the database
+            const barcodes = Object.keys(productDatabase);
+            const randomBarcode = barcodes[Math.floor(Math.random() * barcodes.length)];
+            
+            showBarcodeVerification(randomBarcode);
+            showNotification("Test Scan", "Simulated barcode scan for testing", "info");
+        }
+        
+        // Update items list in UI
+        function updateItemsList() {
+            // Clear current items (except header)
+            const header = itemsList.querySelector('.item-row.header');
+            itemsList.innerHTML = '';
+            itemsList.appendChild(header);
+            
+            if (scannedItems.length === 0) {
+                // Show empty state
+                const emptyState = document.createElement('div');
+                emptyState.className = 'empty-state';
+                emptyState.innerHTML = `
+                    <i class="fas fa-shopping-basket"></i>
+                    <h3>No items scanned yet</h3>
+                    <p>Start scanning barcodes or add items manually</p>
+                `;
+                itemsList.appendChild(emptyState);
+                return;
+            }
+            
+            // Add each item
+            scannedItems.forEach((item, index) => {
+                const itemRow = document.createElement('div');
+                itemRow.className = 'item-row';
+                itemRow.innerHTML = `
+                    <div class="item-barcode">${item.barcode}</div>
+                    <div class="item-name">${item.name}</div>
+                    <div class="price-edit">
+                        $<input type="number" class="price-input" value="${item.price.toFixed(2)}" step="0.01" min="0" data-index="${index}">
+                        <button class="save-price-btn" onclick="updateItemPrice(${index})">
+                            <i class="fas fa-save"></i>
+                        </button>
+                    </div>
+                    <div class="item-quantity">
+                        <button class="quantity-btn" onclick="changeQuantity(${index}, -1)">-</button>
+                        <span>${item.quantity}</span>
+                        <button class="quantity-btn" onclick="changeQuantity(${index}, 1)">+</button>
+                    </div>
+                    <div>
+                        <button class="delete-btn" onclick="removeItem(${index})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                itemsList.appendChild(itemRow);
+            });
+        }
+        
+        // Update summary section
+        function updateSummary() {
+            const itemCount = scannedItems.reduce((sum, item) => sum + item.quantity, 0);
+            const total = scannedItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            itemsCount.textContent = itemCount;
+            totalValue.textContent = `$${total.toFixed(2)}`;
+            grandTotal.textContent = `$${total.toFixed(2)}`;
+        }
+        
+        // Change item quantity
+        function changeQuantity(index, change) {
+            scannedItems[index].quantity += change;
+            
+            // Remove if quantity is zero or less
+            if (scannedItems[index].quantity <= 0) {
+                const itemName = scannedItems[index].name;
+                scannedItems.splice(index, 1);
+                showNotification("Item Removed", `${itemName} removed from cart`, "warning");
+            } else {
+                showNotification("Quantity Updated", `Quantity updated to ${scannedItems[index].quantity}`, "success");
+            }
+            
+            // Save and update UI
+            localStorage.setItem('pos_scanned_items', JSON.stringify(scannedItems));
+            updateItemsList();
+            updateSummary();
+        }
+        
+        // Update item price
+        function updateItemPrice(index) {
+            const priceInput = document.querySelector(`.price-input[data-index="${index}"]`);
+            const newPrice = parseFloat(priceInput.value);
+            
+            if (isNaN(newPrice) || newPrice < 0) {
+                showNotification("Invalid Price", "Please enter a valid price (0 or higher)", "error");
+                return;
+            }
+            
+            const oldPrice = scannedItems[index].price;
+            scannedItems[index].price = newPrice;
+            
+            // Save and update UI
+            localStorage.setItem('pos_scanned_items', JSON.stringify(scannedItems));
+            updateSummary();
+            
+            showNotification("Price Updated", `Price changed from $${oldPrice.toFixed(2)} to $${newPrice.toFixed(2)}`, "success");
+        }
+        
+        // Remove item completely
+        function removeItem(index) {
+            const itemName = scannedItems[index].name;
+            scannedItems.splice(index, 1);
+            
+            // Save and update UI
+            localStorage.setItem('pos_scanned_items', JSON.stringify(scannedItems));
+            updateItemsList();
+            updateSummary();
+            
+            showNotification("Item Removed", `${itemName} removed from cart`, "warning");
+        }
+        
+        // Clear all items
+        function clearAllItems() {
+            if (scannedItems.length === 0) {
+                showNotification("Cart Empty", "Cart is already empty", "info");
+                return;
+            }
+            
+            if (confirm("Are you sure you want to clear all items from the cart?")) {
+                scannedItems = [];
+                localStorage.removeItem('pos_scanned_items');
+                updateItemsList();
+                updateSummary();
+                showNotification("Cart Cleared", "All items have been removed", "warning");
+            }
+        }
+        
+        // Save/update product in database
+        function saveProduct() {
+            const barcode = addProductBarcode.value.trim();
+            const name = addProductName.value.trim();
+            const price = parseFloat(addProductPrice.value);
+            
+            if (!barcode || !name || isNaN(price) || price < 0) {
+                showNotification("Invalid Input", "Please enter valid barcode, name, and price", "error");
+                return;
+            }
+            
+            // Save to database
+            productDatabase[barcode] = { name, price };
+            localStorage.setItem('pos_product_database', JSON.stringify(productDatabase));
+            
+            // Clear form
+            addProductBarcode.value = '';
+            addProductName.value = '';
+            addProductPrice.value = '';
+            
+            showNotification("Product Saved", `${name} added to product database`, "success");
+        }
+        
+        // View all products in database
+        function viewAllProducts() {
+            let productList = "Current Products in Database:\n\n";
+            
+            for (const [barcode, product] of Object.entries(productDatabase)) {
+                productList += `${barcode}: ${product.name} - $${product.price.toFixed(2)}\n`;
+            }
+            
+            alert(productList);
+        }
+        
+        // Show notification
+        function showNotification(title, message, type = "success") {
+            notificationTitle.textContent = title;
+            notificationMessage.textContent = message;
+            
+            // Set notification type
+            notification.className = "notification";
+            notification.classList.add(type);
+            
+            // Show notification
+            notification.classList.add('show');
+            
+            // Auto hide after 4 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+        
+        // Initialize the app when page loads
+        document.addEventListener('DOMContentLoaded', init);
+        
+        // Make functions available globally for inline event handlers
+        window.changeQuantity = changeQuantity;
+        window.removeItem = removeItem;
+        window.updateItemPrice = updateItemPrice;
+    </script>
+</body>
+</html>
